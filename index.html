@@ -532,6 +532,30 @@
       render();
       toast('Bulan ini direset');
     });
+
+    if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    const swCode = `
+      const CACHE = 'pengeluaran-v1';
+      self.addEventListener('install', (e) => {
+        e.waitUntil(caches.open(CACHE).then((c) => c.addAll([self.registration.scope])));
+        self.skipWaiting();
+      });
+      self.addEventListener('fetch', (e) => {
+        if (e.request.method !== 'GET') return;
+        e.respondWith(
+          fetch(e.request).then((res) => {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(e.request, copy));
+            return res;
+          }).catch(() => caches.match(e.request))
+        );
+      });
+    `;
+    const blob = new Blob([swCode], { type: 'application/javascript' });
+    navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(() => {});
+  });
+}
   </script>
 </body>
 </html>
